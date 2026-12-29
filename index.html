@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحدي الذكر اليومي</title>
+<meta name="claude:search" content="سبحة إلكترونية لتحدي الاستغفار 100 مرة. تضغط على الدائرة فيزيد العدّاد حتى المئة، على شكل مسبحة بحبات تنوّر، بتصميم ليلي بهلال وذهبي.">
+<style>
+body{margin:0;min-height:100vh;background:linear-gradient(#0e1434,#3e305e);color:#fff;font-family:Tajawal,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;box-sizing:border-box}
+h1{margin:0;color:#ffd05c;font-size:2rem}
+p{margin:0;font-size:1.2rem;line-height:1.8}
+#tap{position:relative;width:min(78vw,300px);padding:0;border:none;background:none;cursor:pointer;color:#fff;font:800 4.5rem Tajawal,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+#tap svg{display:block;width:100%}
+#tap circle{fill:#fff6e0;opacity:.4}
+#tap circle.on{fill:#ffd05c;opacity:1}
+#num{position:absolute;inset:0 0 11.8% 0;display:flex;align-items:center;justify-content:center}
+#tap:active{transform:scale(.97)}
+#done{min-height:4em;color:#ffd05c}
+#reset{background:none;border:1px solid #c49660;color:#cde2ff;border-radius:20px;padding:8px 20px;font:inherit}
+@media (prefers-reduced-motion:reduce){#tap:active{transform:none}}
+</style>
+</head>
+<body>
+<h1>🌿 تحدي الذكر اليومي 🌿</h1>
+<p id="zikr">أستغفر الله وأتوب إليه</p>
+<button id="tap" aria-label="اضغط للعد"><svg viewBox="0 0 300 340" aria-hidden="true"><g id="beads"></g><path d="M150 285v18" stroke="#ffd05c" stroke-width="4"/><path d="M142 300h16l8 36h-32z" fill="#ffd05c"/></svg><span id="num">٠</span></button>
+<p>من ١٠٠</p>
+<p id="done" aria-live="polite"></p>
+<button id="reset">ابدأ من جديد</button>
+<script>
+const day=new Date().toLocaleDateString('en-CA'),tap=document.getElementById('tap'),done=document.getElementById('done');
+let n=0,armed=false;
+// الأحد إلى السبت
+const azkar=['سبحان الله وبحمده','لا إله إلا الله','اللهم صلِّ وسلِّم على نبينا محمد','أستغفر الله وأتوب إليه','الحمد لله','لا حول ولا قوة إلا بالله','الله أكبر'];
+document.getElementById('zikr').textContent=azkar[new Date().getDay()];
+const beads=[];
+for(let i=0;i<33;i++){
+  const a=Math.PI/2+(i+1)*2*Math.PI/34,c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',150+132*Math.cos(a));c.setAttribute('cy',150+132*Math.sin(a));c.setAttribute('r',11.5);
+  document.getElementById('beads').appendChild(c);beads.push(c);
+}
+try{const s=JSON.parse(localStorage.getItem('sebha'));if(s&&s.day===day)n=s.n}catch(e){}
+function show(){
+  document.getElementById('num').textContent=n.toLocaleString('ar-EG');
+  const lit=n>=100?33:n&&((n-1)%33)+1;
+  beads.forEach((c,i)=>c.classList.toggle('on',i<lit));
+  done.textContent=n>=100?'ما شاء الله، خلصت المئة! تقبّل الله منك 🤍 ارجع للبوست واكتب "تم" ✅':'';
+  try{localStorage.setItem('sebha',JSON.stringify({day,n}))}catch(e){}
+}
+tap.onclick=()=>{if(n<100){n++;navigator.vibrate&&navigator.vibrate(n===100?300:15);show()}};
+const reset=document.getElementById('reset');
+reset.onclick=()=>{
+  if(!armed){armed=true;reset.textContent='اضغط مرة كمان للتأكيد';setTimeout(()=>{armed=false;reset.textContent='ابدأ من جديد'},3000);return}
+  armed=false;reset.textContent='ابدأ من جديد';n=0;show();
+};
+show();
+</script>
+</body>
+</html>
