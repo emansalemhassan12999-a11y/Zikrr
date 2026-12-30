@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تحدي الذكر اليومي</title>
+<title>سبحتي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0e1434">
 <meta name="claude:search" content="سبحة إلكترونية لتحدي الاستغفار 100 مرة. تضغط على الدائرة فيزيد العدّاد حتى المئة، على شكل مسبحة بحبات تنوّر، بتصميم ليلي بهلال وذهبي.">
 <style>
 body{margin:0;min-height:100vh;background:linear-gradient(#0e1434,#3e305e);color:#fff;font-family:Tajawal,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;box-sizing:border-box}
@@ -15,6 +19,8 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 #tap circle.on{fill:#ffd05c;opacity:1}
 #num{position:absolute;inset:0 0 11.8% 0;display:flex;align-items:center;justify-content:center}
 #tap:active{transform:scale(.97)}
+#pick{max-width:90vw;background:#241f4a;color:#cde2ff;border:1px solid #c49660;border-radius:20px;padding:10px 16px;font:inherit}
+#zikr{min-height:3.6em;display:flex;align-items:center;font-size:1.35rem}
 #done{min-height:4em;color:#ffd05c}
 #reset{background:none;border:1px solid #c49660;color:#cde2ff;border-radius:20px;padding:8px 20px;font:inherit}
 @media (prefers-reduced-motion:reduce){#tap:active{transform:none}}
@@ -22,7 +28,8 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 </head>
 <body>
 <h1>🌿 تحدي الذكر اليومي 🌿</h1>
-<p id="zikr">أستغفر الله وأتوب إليه</p>
+<p id="zikr"></p>
+<select id="pick" aria-label="اختار ذكر"></select>
 <button id="tap" aria-label="اضغط للعد"><svg viewBox="0 0 300 340" aria-hidden="true"><g id="beads"></g><path d="M150 285v18" stroke="#ffd05c" stroke-width="4"/><path d="M142 300h16l8 36h-32z" fill="#ffd05c"/></svg><span id="num">٠</span></button>
 <p>من ١٠٠</p>
 <p id="done" aria-live="polite"></p>
@@ -32,20 +39,27 @@ const day=new Date().toLocaleDateString('en-CA'),tap=document.getElementById('ta
 let n=0,armed=false;
 // الأحد إلى السبت
 const azkar=['سبحان الله وبحمده','لا إله إلا الله','اللهم صلِّ وسلِّم على نبينا محمد','أستغفر الله وأتوب إليه','الحمد لله','لا حول ولا قوة إلا بالله','الله أكبر'];
-document.getElementById('zikr').textContent=azkar[new Date().getDay()];
+const today=azkar[new Date().getDay()],all=azkar.concat(["سبحان الله", "سبحان الله العظيم", "سبحان الله وبحمده، سبحان الله العظيم", "سبحان الله والحمد لله ولا إله إلا الله والله أكبر", "سبحان الله وبحمده عدد خلقه ورضا نفسه وزنة عرشه ومداد كلماته", "أستغفر الله", "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه", "رب اغفر لي وتب عليّ إنك أنت التواب الرحيم", "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", "لا إله إلا أنت سبحانك إني كنت من الظالمين", "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم", "حسبنا الله ونعم الوكيل", "يا حي يا قيوم برحمتك أستغيث", "اللهم إنك عفو تحب العفو فاعف عني", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "رب اشرح لي صدري ويسر لي أمري", "رب زدني علمًا", "يا مقلب القلوب ثبت قلبي على دينك", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "اللهم إني أسألك الجنة وأعوذ بك من النار", "اللهم إني أسألك الهدى والتقى والعفاف والغنى", "اللهم اكفني بحلالك عن حرامك وأغنني بفضلك عمن سواك", "رب ارحمهما كما ربياني صغيرًا", "رضيت بالله ربًا وبالإسلام دينًا وبمحمد صلى الله عليه وسلم نبيًا"]);
+const pick=document.getElementById('pick'),zikr=document.getElementById('zikr');
+all.forEach((z,i)=>pick.add(new Option((z===today?'⭐ ذكر اليوم: ':'')+z,i)));
+let cur=today,counts={};
 const beads=[];
 for(let i=0;i<33;i++){
   const a=Math.PI/2+(i+1)*2*Math.PI/34,c=document.createElementNS('http://www.w3.org/2000/svg','circle');
   c.setAttribute('cx',150+132*Math.cos(a));c.setAttribute('cy',150+132*Math.sin(a));c.setAttribute('r',11.5);
   document.getElementById('beads').appendChild(c);beads.push(c);
 }
-try{const s=JSON.parse(localStorage.getItem('sebha'));if(s&&s.day===day)n=s.n}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('sebha'));if(s&&s.day===day){if(s.c){counts=s.c;if(all.includes(s.cur))cur=s.cur}else counts[today]=s.n}}catch(e){}
+function select(z){cur=z;n=counts[z]||0;zikr.textContent=z;pick.value=all.indexOf(z)}
+select(cur);
+pick.onchange=()=>{select(all[pick.value]);show()};
 function show(){
+  counts[cur]=n;
   document.getElementById('num').textContent=n.toLocaleString('ar-EG');
   const lit=n>=100?33:n&&((n-1)%33)+1;
   beads.forEach((c,i)=>c.classList.toggle('on',i<lit));
   done.textContent=n>=100?'ما شاء الله، خلصت المئة! تقبّل الله منك 🤍 ارجع للبوست واكتب "تم" ✅':'';
-  try{localStorage.setItem('sebha',JSON.stringify({day,n}))}catch(e){}
+  try{counts[cur]=n;localStorage.setItem('sebha',JSON.stringify({day,cur,c:counts}))}catch(e){}
 }
 tap.onclick=()=>{if(n<100){n++;navigator.vibrate&&navigator.vibrate(n===100?300:15);show()}};
 const reset=document.getElementById('reset');
