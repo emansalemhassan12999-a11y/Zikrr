@@ -22,7 +22,13 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 #goal,#pick{max-width:90vw;background:#241f4a;color:#cde2ff;border:1px solid #c49660;border-radius:20px;padding:10px 16px;font:inherit}
 #zikr{min-height:3.6em;display:flex;align-items:center;font-size:1.35rem}
 #done{min-height:4em;color:#ffd05c}
-#reset{background:none;border:1px solid #c49660;color:#cde2ff;border-radius:20px;padding:8px 20px;font:inherit}
+#reset,#statsBtn,#stClose{background:none;border:1px solid #c49660;color:#cde2ff;border-radius:20px;padding:8px 20px;font:inherit}
+#stats{position:fixed;inset:0;background:#0b1030ee;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#stats[hidden]{display:none}
+.card{margin:auto;width:100%;max-width:360px;background:#241f4a;border:2px solid #c49660;border-radius:24px;padding:20px}
+.card h2{margin:0 0 10px;color:#ffd05c}
+#stTotal{font-size:1.6rem;color:#ffd05c;margin:10px 0}
+#stList{list-style:none;padding:0;max-height:35vh;overflow:auto;line-height:1.9;color:#cde2ff}
 @media (prefers-reduced-motion:reduce){#tap:active{transform:none}}
 </style>
 </head>
@@ -34,6 +40,11 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 <select id="goal" aria-label="اختار العدد"><option value="33">من ٣٣</option><option value="100" selected>من ١٠٠</option><option value="500">من ٥٠٠</option><option value="1000">من ١٠٠٠</option></select>
 <p id="done" aria-live="polite"></p>
 <button id="reset">ابدأ من جديد</button>
+<button id="statsBtn">📊 حصاد الشهر</button>
+<div id="stats" hidden><div class="card">
+<h2 id="stTitle"></h2><p id="stMsg"></p><p id="stTotal"></p><ul id="stList"></ul>
+<button id="stClose">إغلاق</button>
+</div></div>
 <script>
 const day=new Date().toLocaleDateString('en-CA'),tap=document.getElementById('tap'),done=document.getElementById('done');
 let n=0,armed=false;
@@ -65,13 +76,43 @@ function show(){
   done.textContent=n>=target?'ما شاء الله، خلصت '+target.toLocaleString('ar-EG')+'! تقبّل الله منك 🤍 ارجع للبوست واكتب "تم" ✅':'';
   try{counts[cur]=n;localStorage.setItem('sebha',JSON.stringify({day,cur,c:counts}))}catch(e){}
 }
-tap.onclick=()=>{if(n<target){n++;navigator.vibrate&&navigator.vibrate(n===target?300:15);show()}};
+tap.onclick=()=>{if(n<target){n++;track();navigator.vibrate&&navigator.vibrate(n===target?300:15);show()}};
 const reset=document.getElementById('reset');
 reset.onclick=()=>{
   if(!armed){armed=true;reset.textContent='اضغط مرة كمان للتأكيد';setTimeout(()=>{armed=false;reset.textContent='ابدأ من جديد'},3000);return}
   armed=false;reset.textContent='ابدأ من جديد';n=0;show();
 };
 show();
+// حصاد الشهر (محفوظ على نفس التليفون)
+function monthKey(d){return d.getFullYear()+'-'+(d.getMonth()+1)}
+function read(){try{return JSON.parse(localStorage.getItem('sebhaStats'))||{}}catch(e){return{}}}
+function write(v){try{localStorage.setItem('sebhaStats',JSON.stringify(v))}catch(e){}}
+const ar=x=>x.toLocaleString('ar-EG'),box=document.getElementById('stats');
+function track(){
+  const now=new Date(),all_=read(),k=monthKey(now),m=all_[k]||(all_[k]={total:0,days:{},z:{}});
+  m.total++;m.z[cur]=(m.z[cur]||0)+1;
+  if(n>=target)m.days[now.getDate()]=1;
+  write(all_);
+  const last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  if(n===target&&now.getDate()===last)setTimeout(()=>report(now),600);
+}
+function report(d){
+  const m=read()[monthKey(d)]||{total:0,days:{},z:{}},len=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),days=Object.keys(m.days).length;
+  document.getElementById('stTitle').textContent='حصاد شهر '+d.toLocaleDateString('ar-EG',{month:'long'});
+  document.getElementById('stMsg').textContent=days===len?'ما شاء الله! أتممت تحدي الشهر كاملًا 🎉 تقبّل الله منك':'أتممت التحدي في '+ar(days)+' من '+ar(len)+' يومًا، استمر 🤍';
+  document.getElementById('stTotal').textContent='مجموع الأذكار: '+ar(m.total);
+  const ul=document.getElementById('stList');ul.textContent='';
+  Object.entries(m.z).sort((a,b)=>b[1]-a[1]).forEach(([z,c])=>{const li=document.createElement('li');li.textContent=z+' : '+ar(c);ul.appendChild(li)});
+  box.hidden=false;
+}
+document.getElementById('statsBtn').onclick=()=>report(new Date());
+document.getElementById('stClose').onclick=()=>{box.hidden=true};
+// أول فتحة في شهر جديد: يظهر حصاد الشهر اللي فات مرة واحدة
+const t0=new Date(),prev=new Date(t0.getFullYear(),t0.getMonth()-1,1);
+const st=read(),pm=st[monthKey(prev)];
+if(pm&&!pm.seen){pm.seen=true;write(st);report(prev)}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
