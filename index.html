@@ -19,7 +19,7 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 #tap circle.on{fill:#ffd05c;opacity:1}
 #num{position:absolute;inset:0 0 11.8% 0;display:flex;align-items:center;justify-content:center}
 #tap:active{transform:scale(.97)}
-#pick{max-width:90vw;background:#241f4a;color:#cde2ff;border:1px solid #c49660;border-radius:20px;padding:10px 16px;font:inherit}
+#goal,#pick{max-width:90vw;background:#241f4a;color:#cde2ff;border:1px solid #c49660;border-radius:20px;padding:10px 16px;font:inherit}
 #zikr{min-height:3.6em;display:flex;align-items:center;font-size:1.35rem}
 #done{min-height:4em;color:#ffd05c}
 #reset{background:none;border:1px solid #c49660;color:#cde2ff;border-radius:20px;padding:8px 20px;font:inherit}
@@ -31,7 +31,7 @@ p{margin:0;font-size:1.2rem;line-height:1.8}
 <p id="zikr"></p>
 <select id="pick" aria-label="اختار ذكر"></select>
 <button id="tap" aria-label="اضغط للعد"><svg viewBox="0 0 300 340" aria-hidden="true"><g id="beads"></g><path d="M150 285v18" stroke="#ffd05c" stroke-width="4"/><path d="M142 300h16l8 36h-32z" fill="#ffd05c"/></svg><span id="num">٠</span></button>
-<p>من ١٠٠</p>
+<select id="goal" aria-label="اختار العدد"><option value="33">من ٣٣</option><option value="100" selected>من ١٠٠</option><option value="500">من ٥٠٠</option><option value="1000">من ١٠٠٠</option></select>
 <p id="done" aria-live="polite"></p>
 <button id="reset">ابدأ من جديد</button>
 <script>
@@ -42,7 +42,11 @@ const azkar=['سبحان الله وبحمده','لا إله إلا الله','�
 const today=azkar[new Date().getDay()],all=azkar.concat(["سبحان الله", "سبحان الله العظيم", "سبحان الله وبحمده، سبحان الله العظيم", "سبحان الله والحمد لله ولا إله إلا الله والله أكبر", "سبحان الله وبحمده عدد خلقه ورضا نفسه وزنة عرشه ومداد كلماته", "أستغفر الله", "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه", "رب اغفر لي وتب عليّ إنك أنت التواب الرحيم", "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", "لا إله إلا أنت سبحانك إني كنت من الظالمين", "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم", "حسبنا الله ونعم الوكيل", "يا حي يا قيوم برحمتك أستغيث", "اللهم إنك عفو تحب العفو فاعف عني", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "رب اشرح لي صدري ويسر لي أمري", "رب زدني علمًا", "يا مقلب القلوب ثبت قلبي على دينك", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "اللهم إني أسألك الجنة وأعوذ بك من النار", "اللهم إني أسألك الهدى والتقى والعفاف والغنى", "اللهم اكفني بحلالك عن حرامك وأغنني بفضلك عمن سواك", "رب ارحمهما كما ربياني صغيرًا", "رضيت بالله ربًا وبالإسلام دينًا وبمحمد صلى الله عليه وسلم نبيًا"]);
 const pick=document.getElementById('pick'),zikr=document.getElementById('zikr');
 all.forEach((z,i)=>pick.add(new Option((z===today?'⭐ ذكر اليوم: ':'')+z,i)));
-let cur=today,counts={};
+let cur=today,counts={},target=100;
+const goal=document.getElementById('goal');
+try{const g=+localStorage.getItem('sebhaGoal');if([33,100,500,1000].includes(g))target=g}catch(e){}
+goal.value=target;
+goal.onchange=()=>{target=+goal.value;try{localStorage.setItem('sebhaGoal',target)}catch(e){}show()};
 const beads=[];
 for(let i=0;i<33;i++){
   const a=Math.PI/2+(i+1)*2*Math.PI/34,c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -56,12 +60,12 @@ pick.onchange=()=>{select(all[pick.value]);show()};
 function show(){
   counts[cur]=n;
   document.getElementById('num').textContent=n.toLocaleString('ar-EG');
-  const lit=n>=100?33:n&&((n-1)%33)+1;
+  const lit=n>=target?33:n&&((n-1)%33)+1;
   beads.forEach((c,i)=>c.classList.toggle('on',i<lit));
-  done.textContent=n>=100?'ما شاء الله، خلصت المئة! تقبّل الله منك 🤍 ارجع للبوست واكتب "تم" ✅':'';
+  done.textContent=n>=target?'ما شاء الله، خلصت '+target.toLocaleString('ar-EG')+'! تقبّل الله منك 🤍 ارجع للبوست واكتب "تم" ✅':'';
   try{counts[cur]=n;localStorage.setItem('sebha',JSON.stringify({day,cur,c:counts}))}catch(e){}
 }
-tap.onclick=()=>{if(n<100){n++;navigator.vibrate&&navigator.vibrate(n===100?300:15);show()}};
+tap.onclick=()=>{if(n<target){n++;navigator.vibrate&&navigator.vibrate(n===target?300:15);show()}};
 const reset=document.getElementById('reset');
 reset.onclick=()=>{
   if(!armed){armed=true;reset.textContent='اضغط مرة كمان للتأكيد';setTimeout(()=>{armed=false;reset.textContent='ابدأ من جديد'},3000);return}
